@@ -89,16 +89,21 @@ fn get_current_operation() -> Result<String> {
         bail!("jj op log failed: {}", stderr);
     }
 
-    let op_id = String::from_utf8(output.stdout)?
-        .trim()
-        .to_string();
+    let op_id = String::from_utf8(output.stdout)?.trim().to_string();
 
     Ok(op_id)
 }
 
 fn list_changes(revset: &str) -> Result<Vec<String>> {
     let output = Command::new("jj")
-        .args(["log", "-r", revset, "-T", "change_id ++ \"\\n\"", "--no-graph"])
+        .args([
+            "log",
+            "-r",
+            revset,
+            "-T",
+            "change_id ++ \"\\n\"",
+            "--no-graph",
+        ])
         .output()
         .context("Failed to execute jj log")?;
 
@@ -137,7 +142,7 @@ fn generate_message(diff: &str) -> Result<String> {
     let prompt = format!("{}{}", PROMPT, diff);
 
     let mut child = Command::new("claude")
-        .args(["-p"])
+        .args(["--model", "Haiku", "-p"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -150,7 +155,9 @@ fn generate_message(diff: &str) -> Result<String> {
             .context("Failed to write to claude stdin")?;
     }
 
-    let output = child.wait_with_output().context("Failed to wait for claude")?;
+    let output = child
+        .wait_with_output()
+        .context("Failed to wait for claude")?;
 
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
